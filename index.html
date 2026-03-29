@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>주일 찬양곡 링크 생성기</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+      background: #f0f2f5;
+      color: #333;
+      padding: 16px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 16px;
+      color: #222;
+    }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #888;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      background: #fafafa;
+      color: #333;
+      transition: border-color 0.15s;
+    }
+    input:focus {
+      outline: none;
+      border-color: #5b8dee;
+      background: white;
+    }
+    input::placeholder { color: #bbb; }
+
+    /* 날짜 */
+    .date-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .date-row input { flex: none; }
+    .date-row span { color: #555; font-size: 0.9rem; }
+    #year  { width: 72px; }
+    #month { width: 52px; }
+
+    /* API 키 */
+    .unlock-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .unlock-row input { flex: 1; }
+    .btn-eye {
+      flex: none;
+      padding: 9px 12px;
+      background: #eee;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .btn-eye:hover { background: #e0e0e0; }
+    .unlock-status {
+      font-size: 0.78rem;
+      margin-top: 5px;
+      min-height: 16px;
+    }
+    .unlock-status.ok  { color: #3aaa5c; }
+    .unlock-status.err { color: #e05050; }
+
+    /* 노래 행 */
+    .song-row {
+      border: 1px solid #eef0f3;
+      border-radius: 8px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .song-row:last-child { margin-bottom: 0; }
+
+    .song-week-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #5b8dee;
+      margin-bottom: 8px;
+    }
+
+    .song-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr 80px;
+      gap: 8px;
+      align-items: end;
+    }
+    @media (max-width: 480px) {
+      .song-fields { grid-template-columns: 1fr; }
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .field-group small {
+      font-size: 0.72rem;
+      color: #aaa;
+      margin-left: 2px;
+    }
+
+    /* 생성 버튼 */
+    .btn-generate {
+      width: 100%;
+      padding: 13px;
+      background: #5b8dee;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: background 0.15s;
+    }
+    .btn-generate:hover { background: #4070c8; }
+    .btn-generate:disabled { background: #aab8d4; cursor: not-allowed; }
+
+    /* 상태 메시지 */
+    #status {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #888;
+      min-height: 18px;
+      margin-bottom: 10px;
+    }
+
+    /* 결과 */
+    #output {
+      width: 100%;
+      min-height: 180px;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.82rem;
+      background: #fafafa;
+      resize: vertical;
+      white-space: pre;
+      overflow-x: auto;
+      color: #333;
+    }
+
+    #autoFillInput {
+      width: 100%;
+      min-height: 120px;
+      padding: 10px 11px;
+      border: 1px solid #ddd;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      background: #fafafa;
+      resize: vertical;
+      font-family: inherit;
+      color: #333;
+      margin-bottom: 8px;
+    }
+    #autoFillInput:focus {
+      outline: none;
+      border-color: #5b8dee;
+      background: white;
+    }
+    .btn-autofill {
+      width: 100%;
+      padding: 10px;
+      background: #7c5cbf;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-autofill:hover { background: #6448a8; }
+
+    .btn-copy {
+      width: 100%;
+      padding: 11px;
+      background: #3aaa5c;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.15s;
+    }
+    .btn-copy:hover { background: #2e8a4a; }
+
+  </style>
+</head>
+<body>
+
+<h1>⛪ 주일 찬양곡 링크 생성기</h1>
+
+<!-- 비밀번호 -->
+<div class="card">
+  <div class="card-title">🔑 비밀번호</div>
+  <div class="unlock-row">
+    <input type="password" id="unlockPassword" placeholder="비밀번호 입력 후 생성하기 클릭">
+    <button class="btn-eye" onclick="togglePasswordVisibility()">👁</button>
+  </div>
+  <div class="unlock-status" id="unlockStatus"></div>
+</div>
+
+<!-- 날짜 -->
+<div class="card">
+  <div class="card-title">📅 날짜</div>
+  <div class="date-row">
+    <input type="text" id="year" placeholder="2026" maxlength="4">
+    <span>년</span>
+    <input type="text" id="month" placeholder="3" maxlength="2">
+    <span>월</span>
+  </div>
+</div>
+
+<!-- 자동 채우기 -->
+<div class="card">
+  <div class="card-title">✨ 자동 채우기 (자유 형식 붙여넣기)</div>
+  <textarea id="autoFillInput"></textarea>
+  <button class="btn-autofill" onclick="autoFill()">✨ 자동 채우기</button>
+</div>
+
+<!-- 기본 악보집 -->
+<div class="card">
+  <div class="card-title">📖 기본 악보집</div>
+  <input type="text" id="baseBook" placeholder="예: 중앙성가2">
+</div>
+
+<!-- 주일 찬양 -->
+<div class="card">
+  <div class="card-title">☀️ 주일 찬양 (제목 비우면 건너뜀)</div>
+  <div id="weekRows"></div>
+</div>
+
+<!-- 저녁 예배 -->
+<div class="card">
+  <div class="card-title">🌙 저녁 예배 (제목 비우면 건너뜀)</div>
+  <div class="song-row">
+    <div class="song-week-label">저녁예배</div>
+    <div class="song-fields">
+      <div class="field-group">
+        <small>제목</small>
+        <input type="text" id="eve-title" placeholder="찬양 제목">
+      </div>
+      <div class="field-group">
+        <small>악보집 (비우면 기본값 사용)</small>
+        <input type="text" id="eve-book" placeholder="기본값 사용">
+      </div>
+      <div class="field-group">
+        <small>페이지</small>
+        <input type="text" id="eve-page">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 생성 -->
+<button class="btn-generate" id="generateBtn" onclick="generate()">🔍 링크 생성하기</button>
+<div id="status"></div>
+
+<!-- 결과 -->
+<div class="card">
+  <div class="card-title">📋 결과</div>
+  <textarea id="output" readonly placeholder="생성된 결과가 여기에 표시됩니다"></textarea>
+  <button class="btn-copy" id="copyBtn" onclick="copyOutput()">📋 복사하기</button>
+</div>
+
+<script>
+  const WEEKS = 5;
+  const PARTS = ['합창', '소프라노', '알토', '테너', '베이스'];
+  const SEPARATOR = '________________________________________';
+
+  // --- 암호화된 API 키 ---
+  const ENCRYPTED_KEY = {
+    salt: "1UvPEBWDYghVkGOQru/spw==",
+    iv:   "dc2wMdBtVOIy2d/N",
+    data: "UsfSR7vu68Ncffv5hyj9GWgNYlsgiOks1F3DQV+lWW8PVEV6AY5x",
+    tag:  "vsUH/Ivc8jCCpjeGsdtiHA=="
+  };
+
+  // 세션 동안 복호화된 키를 캐시 (페이지 닫으면 사라짐)
+  let _cachedApiKey = null;
+
+  function b64ToBuffer(b64) {
+    const binary = atob(b64);
+    const buf = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) buf[i] = binary.charCodeAt(i);
+    return buf.buffer;
+  }
+
+  async function decryptApiKey(password) {
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey(
+      'raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']
+    );
+    const key = await crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: b64ToBuffer(ENCRYPTED_KEY.salt), iterations: 100000, hash: 'SHA-256' },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['decrypt']
+    );
+    // data + tag 합쳐서 AES-GCM decrypt
+    const dataArr = new Uint8Array(b64ToBuffer(ENCRYPTED_KEY.data));
+    const tagArr  = new Uint8Array(b64ToBuffer(ENCRYPTED_KEY.tag));
+    const combined = new Uint8Array(dataArr.byteLength + tagArr.byteLength);
+    combined.set(dataArr, 0);
+    combined.set(tagArr, dataArr.byteLength);
+
+    const decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64ToBuffer(ENCRYPTED_KEY.iv) },
+      key,
+      combined
+    );
+    return new TextDecoder().decode(decrypted);
+  }
+
+  // --- 자동 채우기 파싱 ---
+
+  function parseSongLine(line) {
+    // 앞의 기호/주차/저녁예배 prefix 제거
+    let content = line
+      .replace(/^[■□▪▫○●◎◆◇★☆•\-\s]+/, '')
+      .replace(/^\d+\s*주차?\s*[-:./\s]+/i, '')
+      .replace(/^저녁\s*예배\s*[-:./\s]+/i, '')
+      .trim();
+
+    // 칸타타 포함 여부
+    if (/칸타타/.test(content)) {
+      return { title: '칸타타', page: '' };
+    }
+
+    // 페이지 추출: (p154,추가설명) 또는 (p154) 또는 p154
+    let page = '';
+    const pageMatch = content.match(/\(\s*p\s*(\d+)[^)]*\)|\bp\s*(\d+)/i);
+    if (pageMatch) {
+      page = pageMatch[1] || pageMatch[2];
+      content = content.replace(/\s*\(\s*p\s*\d+[^)]*\)|\s*\bp\s*\d+/gi, '').trim();
+    }
+
+    // 뒤에 남은 괄호 내용 제거 (예: (플룻과 찬양))
+    content = content.replace(/\s*\([^)]*\)/g, '').trim();
+
+    // 마침표, 쉼표, 물결 등 후행 기호 제거
+    content = content.replace(/[.。,，~～!！\s]+$/, '').trim();
+
+    return { title: content, page };
+  }
+
+  function autoFill() {
+    const text = document.getElementById('autoFillInput').value;
+    if (!text.trim()) return;
+
+    const lines = text.split('\n');
+
+    // 월 추출
+    for (const line of lines) {
+      const m = line.match(/(\d+)\s*월/);
+      if (m) {
+        document.getElementById('month').value = m[1];
+        break;
+      }
+    }
+
+    // 악보집 추출 (있는 경우만)
+    for (const line of lines) {
+      const m = line.match(/악보집\s*[:：]\s*(.+)/);
+      if (m) {
+        document.getElementById('baseBook').value = m[1].trim();
+        break;
+      }
+    }
+
+    // 주차/저녁예배 필드 초기화
+    for (let i = 1; i <= WEEKS; i++) {
+      document.getElementById('w' + i + '-title').value = '';
+      document.getElementById('w' + i + '-page').value = '';
+    }
+    document.getElementById('eve-title').value = '';
+    document.getElementById('eve-page').value = '';
+
+    // 각 줄 파싱
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+
+      // 저녁예배 먼저 체크
+      if (/저녁/.test(trimmed)) {
+        const song = parseSongLine(trimmed);
+        document.getElementById('eve-title').value = song.title;
+        document.getElementById('eve-page').value = song.page;
+        continue;
+      }
+
+      // 주차 체크: 줄 안에 숫자+주 패턴
+      const weekMatch = trimmed.match(/(\d+)\s*주/);
+      if (weekMatch) {
+        const weekNum = parseInt(weekMatch[1]);
+        if (weekNum >= 1 && weekNum <= WEEKS) {
+          const song = parseSongLine(trimmed);
+          document.getElementById('w' + weekNum + '-title').value = song.title;
+          document.getElementById('w' + weekNum + '-page').value = song.page;
+        }
+      }
+    }
+  }
+
+  // --- 일요일 계산 ---
+
+  function getSundaysOfMonth(year, month) {
+    // 해당 월의 모든 일요일 날짜(일) 배열 반환
+    const sundays = [];
+    const lastDay = new Date(year, month, 0).getDate(); // 월의 마지막 날
+    for (let d = 1; d <= lastDay; d++) {
+      if (new Date(year, month - 1, d).getDay() === 0) sundays.push(d);
+    }
+    return sundays;
+  }
+
+  // --- 초기화 ---
+
+  function buildWeekRows() {
+    const container = document.getElementById('weekRows');
+    for (let i = 1; i <= WEEKS; i++) {
+      const row = document.createElement('div');
+      row.className = 'song-row';
+      row.innerHTML =
+        '<div class="song-week-label">' + i + '주차</div>' +
+        '<div class="song-fields">' +
+          '<div class="field-group">' +
+            '<small>제목</small>' +
+            '<input type="text" id="w' + i + '-title" placeholder="찬양 제목">' +
+          '</div>' +
+          '<div class="field-group">' +
+            '<small>악보집 (비우면 기본값 사용)</small>' +
+            '<input type="text" id="w' + i + '-book" placeholder="기본값 사용">' +
+          '</div>' +
+          '<div class="field-group">' +
+            '<small>페이지</small>' +
+            '<input type="text" id="w' + i + '-page">' +
+          '</div>' +
+        '</div>';
+      container.appendChild(row);
+    }
+  }
+
+  // --- YouTube 검색 ---
+
+  // "하이라이트22" → "하이라이트", "중앙성가31" → "중앙성가"
+  function bookKeyword(book) {
+    return book.replace(/[0-9]/g, '').trim().toLowerCase();
+  }
+
+  async function searchYoutube(query, apiKey, book, part) {
+    try {
+      const url =
+        'https://www.googleapis.com/youtube/v3/search' +
+        '?part=snippet&type=video&maxResults=1' +
+        '&key=' + encodeURIComponent(apiKey) +
+        '&q=' + encodeURIComponent(query);
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.items && data.items.length > 0) {
+        const item = data.items[0];
+        const videoTitle = item.snippet.title.toLowerCase();
+        // 악보집 이름(숫자 제외) 포함 여부
+        if (book && !videoTitle.includes(bookKeyword(book))) return '';
+        // 합창은 제목에 없어도 허용, 나머지 파트는 반드시 포함
+        if (part !== '합창' && !videoTitle.includes(part.toLowerCase())) return '';
+        return 'https://www.youtube.com/watch?v=' + item.id.videoId;
+      }
+      return '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  async function getPartLinks(title, book, apiKey, labelPrefix) {
+    const links = {};
+    for (const part of PARTS) {
+      const query = book + ' ' + title + ' ' + part;
+      setStatus('🔍 ' + labelPrefix + ' — ' + part + ' 검색 중...');
+      links[part] = await searchYoutube(query, apiKey, book, part);
+    }
+    return links;
+  }
+
+  // --- 포맷 ---
+
+  function parsePage(raw) {
+    // 숫자만 추출 (p, (, ) 등 제거) — 없으면 빈 문자열 → (p) 로 출력됨
+    return raw.replace(/[^0-9]/g, '');
+  }
+
+  function resolveBook(inputBook, baseBook) {
+    const v = inputBook.trim();
+    if (!v || v === '{악보집}') return baseBook;
+    return v;
+  }
+
+  function isCantata(title) {
+    return title.trim() === '칸타타';
+  }
+
+  function formatBlock(year, month, day, weekNum, isEvening, title, book, page, links) {
+    const header = isEvening
+      ? year + '년 ' + month + '월 ' + day + '일 ' + weekNum + '주차 주일 저녁 찬양곡 올려드립니다 🌙'
+      : year + '년 ' + month + '월 ' + day + '일 ' + weekNum + '주차 주일 찬양곡 올려드립니다 ☀️';
+
+    let out = header + '\n';
+
+    if (isCantata(title)) {
+      out += '👉 칸타타 👈\n';
+    } else {
+      const num = isEvening ? '0' : String(weekNum);
+      out += '👉 ' + num + '. ' + title + ' - ' + book + '(p' + page + ') 👈\n';
+      for (const part of PARTS) {
+        out += part + ' 🎼 ' + (links[part] || '') + '\n';
+      }
+    }
+
+    out += SEPARATOR;
+    return out;
+  }
+
+  // --- 생성 ---
+
+  function setStatus(msg) {
+    document.getElementById('status').textContent = msg;
+  }
+
+  async function generate() {
+    // 캐시된 키가 없으면 비밀번호로 복호화
+    if (!_cachedApiKey) {
+      const password = document.getElementById('unlockPassword').value;
+      if (!password) { alert('비밀번호를 입력해주세요.'); return; }
+      const statusEl = document.getElementById('unlockStatus');
+      try {
+        _cachedApiKey = await decryptApiKey(password);
+        statusEl.className = 'unlock-status ok';
+        statusEl.textContent = '✅ 잠금 해제됨';
+      } catch (e) {
+        statusEl.className = 'unlock-status err';
+        statusEl.textContent = '❌ 비밀번호가 틀렸습니다';
+        return;
+      }
+    }
+    const apiKey = _cachedApiKey;
+
+    const year  = document.getElementById('year').value.trim() || '2026';
+    const month = document.getElementById('month').value.trim();
+    if (!month) { alert('월을 입력해주세요.'); return; }
+
+    const sundays = getSundaysOfMonth(Number(year), Number(month));
+
+    const baseBook = document.getElementById('baseBook').value.trim();
+
+    const btn = document.getElementById('generateBtn');
+    btn.disabled = true;
+    document.getElementById('output').value = '';
+
+    const blocks = [];
+
+    // 주차별
+    for (let i = 1; i <= WEEKS; i++) {
+      const title = document.getElementById('w' + i + '-title').value.trim();
+      if (!title) continue;
+
+      const book = resolveBook(document.getElementById('w' + i + '-book').value, baseBook);
+      const page = parsePage(document.getElementById('w' + i + '-page').value);
+
+      const day = sundays[i - 1] ? String(sundays[i - 1]) : '';
+      const links = isCantata(title) ? {} : await getPartLinks(title, book, apiKey, i + '주차');
+      blocks.push(formatBlock(year, month, day, i, false, title, book, page, links));
+    }
+
+    // 저녁예배
+    const eveTitle = document.getElementById('eve-title').value.trim();
+    if (eveTitle) {
+      const eveBook = resolveBook(document.getElementById('eve-book').value, baseBook);
+      const evePage = parsePage(document.getElementById('eve-page').value);
+
+      const eveDay = sundays[0] ? String(sundays[0]) : '';
+      const links = await getPartLinks(eveTitle, eveBook, apiKey, '저녁예배');
+      blocks.push(formatBlock(year, month, eveDay, 1, true, eveTitle, eveBook, evePage, links));
+    }
+
+    document.getElementById('output').value = blocks.join('\n\n');
+    setStatus('✅ 완료!');
+    btn.disabled = false;
+  }
+
+  // --- 복사 ---
+
+  function copyOutput() {
+    const text = document.getElementById('output').value;
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(function() {
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✅ 복사됨!';
+      setTimeout(function() { btn.textContent = '📋 복사하기'; }, 2000);
+    });
+  }
+
+  function togglePasswordVisibility() {
+    const input = document.getElementById('unlockPassword');
+    const btn = input.nextElementSibling;
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.textContent = '🙈';
+    } else {
+      input.type = 'password';
+      btn.textContent = '👁';
+    }
+  }
+
+  // --- 시작 ---
+  buildWeekRows();
+</script>
+</body>
+</html>

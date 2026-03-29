@@ -1,0 +1,19 @@
+# API 키 및 민감한 파일
+.youtube.apikey
+*.apikey
+*.key
+.env
+
+# 임시 스크립트
+_encrypt_key.js
+_encrypt_key.py
+
+# OS 생성 파일
+.DS_Store
+Thumbs.db
+
+# 에디터
+.vscode/
+.idea/
+*.swp
+*.swo
